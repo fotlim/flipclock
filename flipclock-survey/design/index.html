@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlipClock · Material You 设计稿</title>
+<style>
+  :root{
+    --bg:#0e1114;
+    --surface:#101418;
+    --surface-low:#171c20;
+    --surface-high:#252a2e;
+    --surface-highest:#30353a;
+    --primary:#a8c7fa;
+    --on-primary:#0a305f;
+    --primary-container:#1b4b7a;
+    --on-primary-container:#d6e3ff;
+    --secondary:#b8c7dc;
+    --on-secondary:#22314a;
+    --secondary-container:#3a4859;
+    --on-secondary-container:#d6e3ff;
+    --tertiary:#d0bcff;
+    --on-tertiary:#381e72;
+    --tertiary-container:#4f378b;
+    --on-tertiary-container:#eaddff;
+    --on-surface:#e6e8ec;
+    --on-surface-variant:#aeb4bc;
+    --outline:#42474e;
+    --art-a:#1b4b7a;
+    --art-b:#4f378b;
+    --primary-rgb:168,199,250;
+    --tertiary-rgb:208,188,255;
+    --primary-container-rgb:27,75,122;
+    --tertiary-container-rgb:79,55,139;
+    --surface-high-rgb:37,42,46;
+    --surface-low-rgb:23,28,32;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;background:#050608;color:#e6e8ec;
+    font-family:"Segoe UI","Microsoft YaHei","Noto Sans SC",sans-serif;
+    overflow:hidden;
+  }
+  button,input,select{font:inherit;}
+  button{cursor:pointer;}
+  .board{height:100%;display:flex;flex-direction:column;}
+  .toolbar{
+    height:64px;flex:0 0 64px;padding:0 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:18px;
+    background:#0d0f12;border-bottom:1px solid #1f2329;z-index:100;
+  }
+  .tb-left{display:flex;align-items:center;gap:12px;min-width:230px;}
+  .logo{
+    width:32px;height:32px;border-radius:50%;
+    background:
+      radial-gradient(circle at 32% 28%, #fff 0 16%, transparent 17%),
+      radial-gradient(circle at 35% 35%, var(--primary) 0, #6f6cff 42%, #b14d8f 72%, #ff8a5c 100%);
+    box-shadow:0 0 18px rgba(126,110,255,.35);
+  }
+  .tb-left b{display:block;font-size:14px;letter-spacing:.2px;color:#eef1f5;}
+  .tb-left span{display:block;font-size:11px;color:#7e8792;margin-top:1px;}
+  .tb-actions{display:flex;align-items:center;gap:10px;overflow-x:auto;scrollbar-width:none;}
+  .tb-actions::-webkit-scrollbar{display:none;}
+  .seg{
+    display:flex;align-items:center;gap:2px;padding:3px;
+    background:#191c21;border:1px solid #242830;border-radius:999px;
+  }
+  .seg button{
+    border:0;background:transparent;color:#98a1ad;font-size:12px;
+    padding:7px 12px;border-radius:999px;white-space:nowrap;
+  }
+  .seg button.active{background:#30353d;color:#f1f3f6;}
+  .tb-divider{width:1px;height:24px;background:#262a31;}
+  .swatches{display:flex;gap:7px;}
+  .swatch{
+    width:22px;height:22px;border-radius:50%;border:2px solid transparent;
+    background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);
+    transition:transform .15s,border-color .15s;
+  }
+  .swatch:hover{transform:scale(1.08);}
+  .swatch.active{border-color:#f2f4f7;}
+  .tb-select{
+    background:#191c21;border:1px solid #242830;color:#cfd5dd;
+    border-radius:10px;padding:7px 10px;font-size:12px;
+  }
+  .tb-btn{
+    background:#191c21;border:1px solid #242830;color:#cfd5dd;
+    border-radius:10px;padding:8px 12px;font-size:12px;white-space:nowrap;
+  }
+  .tb-btn.primary{background:var(--primary);border-color:transparent;color:var(--on-primary);font-weight:600;}
+  .tb-btn.active{background:#30353d;color:#fff;}
+  .viewport{position:relative;flex:1;overflow:hidden;}
+  .stage{
+    position:absolute;width:2400px;height:1080px;left:0;top:0;
+    transform-origin:top left;overflow:hidden;border-radius:24px;
+    background:var(--bg);box-shadow:0 30px 90px rgba(0,0,0,.55);
+  }
+  body.present .toolbar{display:none;}
+  body.present .viewport{height:100vh;}
+  body.present .stage{border-radius:0;box-shadow:none;}
+  body.present .drawer,body.present .settings,body.present .sheet-layer{transition:none;}
+
+  /* background layers */
+  #viz{position:absolute;inset:0;width:2400px;height:1080px;z-index:0;pointer-events:none;}
+  .ambient{position:absolute;border-radius:50%;filter:blur(28px);z-index:0;pointer-events:none;opacity:.8;}
+  .ambient-a{
+    width:1300px;height:1100px;left:-260px;top:-320px;
+    background:radial-gradient(circle at 55% 45%, rgba(var(--primary-rgb),.42), rgba(var(--primary-rgb),0) 62%);
+  }
+  .ambient-b{
+    width:1300px;height:1100px;right:-260px;bottom:-360px;
+    background:radial-gradient(circle at 45% 55%, rgba(var(--tertiary-rgb),.32), rgba(var(--tertiary-rgb),0) 64%);
+  }
+
+  /* battery */
+  .battery{
+    position:absolute;left:80px;top:14px;height:46px;padding:0 19px;z-index:5;
+    border-radius:999px;background:rgba(var(--surface-high-rgb),.52);color:var(--on-surface);
+    backdrop-filter:blur(18px) saturate(140%);
+    display:flex;align-items:center;gap:9px;
+    font-size:20px;font-weight:600;letter-spacing:.2px;
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.24);
+  }
+  .battery svg{width:20px;height:20px;fill:var(--primary);}
+  .settings-fab{
+    position:absolute;right:80px;top:14px;width:46px;height:46px;z-index:6;
+    border:1px solid rgba(255,255,255,.14);border-radius:50%;
+    background:rgba(var(--surface-high-rgb),.52);color:var(--on-surface-variant);
+    backdrop-filter:blur(18px) saturate(140%);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.24);
+    transition:background .2s,color .2s;
+  }
+  .settings-fab:hover{background:rgba(var(--surface-high-rgb),.72);color:var(--on-surface);}
+  .settings-fab svg{width:20px;height:20px;fill:currentColor;}
+
+  /* clock cards */
+  .clock-card{
+    position:absolute;top:76px;height:928px;width:760px;border-radius:64px;
+    overflow:hidden;z-index:3;
+    transition:background .35s,color .35s;
+    backdrop-filter:blur(26px) saturate(135%);
+    border:1px solid rgba(255,255,255,.13);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 22px 55px rgba(0,0,0,.3);
+    transform-style:preserve-3d;
+  }
+  .clock-card.hour{
+    left:80px;
+    background:linear-gradient(150deg, rgba(255,255,255,.12), rgba(255,255,255,0) 45%), rgba(var(--primary-container-rgb),.76);
+    color:var(--on-primary-container);
+  }
+  .clock-card.minute{
+    left:900px;
+    background:linear-gradient(150deg, rgba(255,255,255,.12), rgba(255,255,255,0) 45%), rgba(var(--tertiary-container-rgb),.74);
+    color:var(--on-tertiary-container);
+  }
+  .digit{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:"Bahnschrift","DIN Alternate","Arial Black",sans-serif;
+    font-weight:900;font-size:900px;line-height:.8;letter-spacing:-26px;
+    font-stretch:75%;
+    transform:scaleX(.86);
+    padding:116px 26px 0 0;
+    font-variant-numeric:tabular-nums;user-select:none;
+    transform-origin:center;backface-visibility:hidden;
+  }
+  .seam{
+    position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.16);
+    transform:translateY(-1px);z-index:2;
+  }
+  .clock-card.flipping{animation:cardFlip .58s cubic-bezier(.2,.72,.2,1);}
+  @keyframes cardFlip{
+    0%{transform:perspective(1600px) rotateX(0deg);}
+    45%{transform:perspective(1600px) rotateX(-88deg);}
+    55%{transform:perspective(1600px) rotateX(88deg);}
+    100%{transform:perspective(1600px) rotateX(0deg);}
+  }
+
+  /* media card */
+  .media-card{
+    position:absolute;left:1720px;top:76px;width:600px;height:928px;z-index:4;
+    border-radius:64px;
+    background:linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(var(--surface-high-rgb),.62);
+    backdrop-filter:blur(30px) saturate(145%);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.13), 0 22px 55px rgba(0,0,0,.3);
+    padding:40px 40px 36px;display:flex;flex-direction:column;align-items:center;
+    transition:background .35s;
+  }
+  .source-chip{
+    position:absolute;right:30px;top:30px;height:42px;padding:0 18px;
+    border-radius:999px;background:var(--tertiary-container);color:var(--on-tertiary-container);
+    display:flex;align-items:center;gap:8px;font-size:19px;font-weight:600;
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .source-dot{width:10px;height:10px;border-radius:50%;background:var(--tertiary);box-shadow:0 0 10px rgba(var(--tertiary-rgb),.6);}
+  .art-ring{
+    width:380px;height:380px;border-radius:50%;margin-top:40px;padding:7px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--tertiary),rgba(255,255,255,.08));
+    cursor:pointer;transition:transform .2s;
+  }
+  .art-ring:hover{transform:scale(1.02);}
+  .art-ring:active{transform:scale(.98);}
+  .art{
+    width:100%;height:100%;border-radius:50%;position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 32% 30%, rgba(255,255,255,.45), rgba(255,255,255,0) 22%),
+      radial-gradient(circle at 68% 70%, rgba(var(--tertiary-rgb),.45), rgba(var(--tertiary-rgb),0) 44%),
+      linear-gradient(145deg,var(--art-a) 0%, var(--art-b) 100%);
+    transition:background .35s;
+  }
+  .art:before{
+    content:"";position:absolute;left:-40px;top:80px;width:360px;height:120px;
+    border-radius:50%;background:rgba(255,255,255,.10);transform:rotate(-28deg);
+  }
+  .art:after{
+    content:"";position:absolute;right:-20px;bottom:30px;width:220px;height:160px;
+    border-radius:50%;background:rgba(10,20,30,.45);transform:rotate(18deg);
+  }
+  .track-title{
+    margin-top:34px;width:100%;text-align:center;
+    font-size:46px;font-weight:600;line-height:1.18;color:var(--on-surface);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .artist{margin-top:10px;width:100%;text-align:center;font-size:26px;color:var(--on-surface-variant);}
+  .status{margin-top:18px;width:100%;text-align:center;font-size:19px;font-weight:500;color:var(--on-surface-variant);letter-spacing:.3px;}
+  .progress{width:100%;margin-top:auto;padding-top:24px;}
+  .time-row{display:flex;justify-content:space-between;font-size:18px;color:var(--on-surface-variant);font-variant-numeric:tabular-nums;}
+  .bar{
+    position:relative;height:4px;border-radius:999px;margin-top:10px;
+    background:linear-gradient(90deg, var(--primary) 0%, var(--primary) var(--progress,38%), var(--surface-highest) var(--progress,38%), var(--surface-highest) 100%);
+  }
+  .bar-fill{display:none;}
+  .bar-thumb{position:absolute;left:38%;top:50%;width:18px;height:18px;border-radius:50%;background:var(--primary);transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(var(--primary-rgb),.15);}
+  .controls{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:26px;}
+  .icon-btn{
+    width:82px;height:82px;border-radius:50%;border:0;
+    background:var(--secondary-container);color:var(--on-secondary-container);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .12s,background .2s;
+  }
+  .icon-btn:hover{filter:brightness(1.08);}
+  .icon-btn:active{transform:scale(.94);}
+  .icon-btn svg{width:36px;height:36px;fill:currentColor;}
+  .play{
+    width:112px;height:112px;border-radius:50%;border:0;
+    background:var(--primary);color:var(--on-primary);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.28);
+    transition:transform .12s,filter .2s;
+  }
+  .play:hover{filter:brightness(1.06);}
+  .play:active{transform:scale(.94);}
+  .play svg{width:46px;height:46px;fill:currentColor;}
+
+  /* drawer */
+  .drawer{
+    position:absolute;right:0;top:76px;width:700px;height:928px;z-index:30;
+    border-radius:56px 0 0 56px;
+    background:rgba(var(--surface-low-rgb),.78);backdrop-filter:blur(36px) saturate(145%);
+    border-left:1px solid rgba(255,255,255,.08);
+    box-shadow:-24px 0 60px rgba(0,0,0,.35);
+    padding:36px 34px 28px;
+    transform:translateX(102%);transition:transform .3s cubic-bezier(.2,.72,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;}
+  .drawer-head h2{margin:0;font-size:24px;font-weight:600;letter-spacing:.2px;}
+  .drawer-head .sub{font-size:12px;color:var(--on-surface-variant);margin-top:2px;}
+  .drawer-close{width:42px;height:42px;border-radius:50%;border:0;background:var(--surface-highest);color:var(--on-surface);display:flex;align-items:center;justify-content:center;}
+  .drawer-close svg{width:20px;height:20px;fill:currentColor;}
+  .drawer-body{overflow-y:auto;padding-right:4px;margin-top:20px;scrollbar-width:thin;scrollbar-color:#3a4048 transparent;}
+  .drawer-body::-webkit-scrollbar{width:5px;}
+  .drawer-body::-webkit-scrollbar-thumb{background:#3a4048;border-radius:999px;}
+  .drawer-track{display:flex;gap:14px;align-items:center;padding:4px 0 18px;border-bottom:1px solid rgba(255,255,255,.07);}
+  .drawer-art{width:64px;height:64px;border-radius:50%;flex:0 0 auto;background:linear-gradient(145deg,var(--art-a),var(--art-b));}
+  .drawer-title{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .drawer-artist{font-size:14px;color:var(--on-surface-variant);margin-top:3px;}
+  .drawer-section{margin-top:22px;}
+  .section-label{font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--on-surface-variant);margin-bottom:10px;}
+  .range{width:100%;height:30px;background:transparent;-webkit-appearance:none;appearance:none;display:block;}
+  .range::-webkit-slider-runnable-track{
+    height:4px;border-radius:999px;
+    background:linear-gradient(90deg,var(--primary) 0%,var(--primary) var(--fill,50%),rgba(255,255,255,.12) var(--fill,50%),rgba(255,255,255,.12) 100%);
+  }
+  .range::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--primary);
+    margin-top:-7px;box-shadow:0 0 0 4px rgba(var(--primary-rgb),.14);
+  }
+  .range::-moz-range-track{height:4px;border-radius:999px;background:rgba(255,255,255,.12);}
+  .range::-moz-range-progress{height:4px;border-radius:999px;background:var(--primary);}
+  .range::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--primary);}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:15px;color:var(--on-surface);}
+  .switch{position:relative;width:44px;height:24px;flex:0 0 auto;}
+  .switch input{position:absolute;opacity:0;pointer-events:none;}
+  .switch span{position:absolute;inset:0;border-radius:999px;background:var(--surface-highest);transition:.2s;}
+  .switch span:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#dfe3e8;transition:.2s;}
+  .switch input:checked + span{background:var(--primary);}
+  .switch input:checked + span:after{left:23px;background:var(--on-primary);}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{border:0;border-radius:999px;padding:9px 14px;background:var(--secondary-container);color:var(--on-secondary-container);font-size:14px;}
+  .chip.active{background:var(--primary);color:var(--on-primary);font-weight:600;}
+  .drawer-actions{display:flex;gap:10px;margin-top:26px;flex:0 0 auto;}
+  .filled,.tonal,.text{
+    border:0;border-radius:999px;padding:14px 20px;font-weight:600;font-size:15px;
+  }
+  .filled{background:var(--primary);color:var(--on-primary);}
+  .tonal{background:var(--secondary-container);color:var(--on-secondary-container);}
+  .text{background:transparent;color:var(--primary);}
+  .drawer-actions .btn-filled{flex:1;}
+  .drawer-actions .btn-tonal{flex:0 0 auto;}
+
+  /* unified MIUIX glass + button system */
+  .glass-card{
+    background:linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.035));
+    backdrop-filter:blur(30px) saturate(145%);
+    border:1px solid rgba(255,255,255,.15);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 18px 50px rgba(0,0,0,.28);
+  }
+  .btn{
+    min-height:52px;padding:0 24px;border-radius:999px;border:1px solid transparent;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-size:15px;font-weight:600;letter-spacing:.1px;
+    transition:transform .12s,background .2s,box-shadow .2s,filter .2s;
+    white-space:nowrap;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-filled{background:var(--primary);color:var(--on-primary);box-shadow:0 8px 22px rgba(var(--primary-rgb),.2);}
+  .btn-filled:hover{filter:brightness(1.05);}
+  .btn-tonal{background:rgba(255,255,255,.075);color:var(--on-surface);border-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(135%);}
+  .btn-tonal:hover{background:rgba(255,255,255,.11);}
+  .btn-outlined{background:transparent;color:var(--on-surface);border-color:var(--outline);}
+  .btn-text{background:transparent;color:var(--primary);padding:0 14px;}
+  .btn-sm{min-height:40px;padding:0 16px;font-size:13px;border-radius:999px;}
+  .btn-icon{width:52px;height:52px;padding:0;border-radius:50%;}
+  .btn-icon.btn-sm{width:40px;height:40px;}
+  .btn-block{width:100%;}
+
+  /* settings */
+  .settings{
+    position:absolute;inset:0;z-index:40;
+    background:
+      radial-gradient(circle at 14% 8%, rgba(var(--primary-rgb),.18), transparent 36%),
+      radial-gradient(circle at 88% 18%, rgba(var(--tertiary-rgb),.13), transparent 40%),
+      linear-gradient(180deg, rgba(5,7,9,.9), rgba(5,7,9,.95)),
+      rgba(8,10,12,.8);
+    backdrop-filter:blur(42px) saturate(135%);
+    transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.72,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .settings.open{transform:translateY(0);}
+  .settings-top{
+    height:92px;flex:0 0 92px;display:flex;align-items:center;gap:14px;
+    padding:0 38px;border-bottom:1px solid rgba(255,255,255,.09);
+  }
+  .settings-title{flex:1;min-width:0;}
+  .settings-title h1{margin:0;font-size:27px;font-weight:650;letter-spacing:.2px;}
+  .settings-title span{display:block;margin-top:3px;font-size:12px;color:var(--on-surface-variant);}
+  .settings-top-actions{display:flex;gap:10px;}
+  .settings-scroll{overflow-y:auto;padding:22px 38px 28px;scrollbar-width:thin;scrollbar-color:#3a4048 transparent;}
+  .settings-grid{max-width:2000px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;}
+  .settings-col{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .section-head{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--primary);margin:14px 0 9px;}
+  .section-icon{width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;}
+  .section-icon svg{width:14px;height:14px;fill:var(--primary);}
+  .settings-hero{
+    grid-column:1/-1;border-radius:32px;padding:22px 24px;
+    display:flex;align-items:center;gap:24px;min-height:116px;
+  }
+  .hero-main{display:flex;align-items:center;gap:14px;min-width:0;flex:1;}
+  .hero-orb{width:54px;height:54px;border-radius:50%;flex:0 0 auto;background:linear-gradient(145deg,var(--primary),var(--tertiary));box-shadow:0 0 24px rgba(var(--primary-rgb),.25), inset 0 1px 0 rgba(255,255,255,.5);}
+  .hero-title{font-size:18px;font-weight:650;}
+  .hero-sub{margin-top:3px;font-size:13px;color:var(--on-surface-variant);}
+  .hero-stats{display:flex;gap:26px;padding:0 8px;}
+  .hero-stats div{display:flex;flex-direction:column;gap:2px;min-width:56px;}
+  .hero-stats b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;}
+  .hero-stats span{font-size:11px;color:var(--on-surface-variant);letter-spacing:.5px;}
+  .settings-card{border-radius:28px;overflow:hidden;}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.065);font-size:15px;min-height:52px;}
+  .setting-row:last-child{border-bottom:0;}
+  .setting-row .muted{color:var(--on-surface-variant);font-size:13px;}
+  .setting-row .status-text{color:var(--primary);font-size:13px;font-weight:600;}
+  .settings-card .range{margin:2px 20px 14px;width:calc(100% - 40px);}
+  .settings .seg{margin:0;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);}
+  .settings .seg button{padding:6px 12px;font-size:12px;}
+  .settings .swatches{gap:10px;padding:4px 0;}
+  .settings .swatch{width:26px;height:26px;}
+  .settings-footer{grid-column:1/-1;text-align:center;color:var(--on-surface-variant);font-size:12px;padding:20px 0 8px;}
+  .settings .chips{padding:2px 20px 16px;}
+  .settings .btn-block{width:calc(100% - 40px);margin:2px 20px 18px;}
+  .settings .section-head:first-child{margin-top:0;}
+
+  /* pairing sheet */
+  .sheet-layer{
+    position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .sheet-layer.open{opacity:1;pointer-events:auto;}
+  .sheet{
+    width:900px;max-width:90%;border-radius:36px;
+    background:linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.02)), rgba(var(--surface-high-rgb),.72);
+    backdrop-filter:blur(38px) saturate(145%);
+    border:1px solid rgba(255,255,255,.14);padding:30px 34px 26px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 24px 80px rgba(0,0,0,.5);
+    transform:translateY(18px) scale(.98);transition:transform .2s;
+  }
+  .sheet-layer.open .sheet{transform:translateY(0) scale(1);}
+  .sheet-handle{width:48px;height:4px;border-radius:999px;background:#555c65;margin:-10px auto 18px;}
+  .sheet h2{margin:0;font-size:25px;color:var(--on-surface);text-transform:none;letter-spacing:.2px;}
+  .sheet p{margin:8px 0 20px;color:var(--on-surface-variant);font-size:15px;line-height:1.5;}
+  .steps{display:flex;flex-direction:column;gap:14px;}
+  .step{display:flex;gap:14px;align-items:flex-start;}
+  .step .num{width:28px;height:28px;border-radius:50%;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:0 0 auto;}
+  .step b{font-size:16px;font-weight:600;}
+  .step p{margin:2px 0 0;font-size:14px;color:var(--on-surface-variant);line-height:1.45;}
+  .sheet-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;}
+
+  /* dim + toast */
+  .dim{position:absolute;inset:0;z-index:20;background:#000;opacity:.18;pointer-events:none;transition:opacity .25s;}
+  .toast{
+    position:absolute;left:50%;bottom:42px;transform:translate(-50%,20px);
+    padding:12px 18px;border-radius:12px;background:var(--surface-highest);color:var(--on-surface);
+    font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:.25s;
+    border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  @media (max-width:1700px){
+    .settings-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1320px;}
+    .settings-hero{grid-column:1/-1;}
+  }
+  @media (max-width:1100px){
+    .settings-grid{grid-template-columns:1fr;max-width:900px;}
+    .settings-hero{flex-wrap:wrap;}
+    .hero-stats{order:3;width:100%;padding:0;}
+  }
+  @media (max-width:900px){
+    .tb-left{display:none;}
+    .tb-actions{width:100%;}
+    .settings-top{padding:0 22px;}
+    .settings-scroll{padding:20px 22px 32px;}
+    .hero-stats{gap:18px;}
+  }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="toolbar">
+    <div class="tb-left">
+      <div class="logo"></div>
+      <div><b>FlipClock</b><span>Material You 设计稿 · 2400 × 1080</span></div>
+    </div>
+    <div class="tb-actions">
+      <div class="seg" id="viewSeg">
+        <button class="active" data-view="main">主屏</button>
+        <button data-view="drawer">抽屉</button>
+        <button data-view="settings">设置</button>
+      </div>
+      <div class="tb-divider"></div>
+      <div class="swatches" id="toolbarSwatches">
+        <button class="swatch active" data-theme="ocean" style="--c:#a8c7fa" title="Ocean"></button>
+        <button class="swatch" data-theme="sunset" style="--c:#ffb59f" title="Sunset"></button>
+        <button class="swatch" data-theme="mint" style="--c:#9fe3c8" title="Mint"></button>
+        <button class="swatch" data-theme="hyper" style="--c:#6cb8ff" title="Hyper"></button>
+        <button class="swatch" data-theme="mono" style="--c:#e6e6e6" title="Mono"></button>
+      </div>
+      <select class="tb-select" id="vizSelect">
+        <option value="aurora">Aurora 极光</option>
+        <option value="spectrum">Spectrum 光柱</option>
+        <option value="ribbon">Ribbon 声浪</option>
+        <option value="particles">Particles 粒子</option>
+      </select>
+      <button class="tb-btn" id="flipBtn">翻页</button>
+      <button class="tb-btn" id="liveBtn">实时</button>
+      <button class="tb-btn primary" id="fullBtn">全屏</button>
+    </div>
+  </header>
+
+  <div class="viewport" id="viewport">
+    <div class="stage" id="stage">
+      <canvas id="viz" width="2400" height="1080"></canvas>
+      <div class="ambient ambient-a"></div>
+      <div class="ambient ambient-b"></div>
+
+      <div class="battery">
+        <svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6l1-7z"/></svg>
+        <span>76%</span>
+      </div>
+
+      <button class="settings-fab" id="fabSettings" aria-label="设置">
+        <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4-2.2-1.6zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+      </button>
+
+      <div class="clock-card hour" id="hourCard">
+        <div class="digit" id="hourDigit">22</div>
+        <div class="seam"></div>
+      </div>
+      <div class="clock-card minute" id="minuteCard">
+        <div class="digit" id="minuteDigit">03</div>
+        <div class="seam"></div>
+      </div>
+
+      <div class="media-card" id="mediaCard">
+        <div class="source-chip" id="sourceChip">
+          <span class="source-dot" id="sourceDot"></span><span id="sourceText">电脑</span>
+        </div>
+        <div class="art-ring" id="artRing"><div class="art" id="art"></div></div>
+        <div class="track-title" id="trackTitle">君だけを守りたい</div>
+        <div class="artist" id="artist">原文雄</div>
+        <div class="status" id="statusLine">蓝牙 HID · 播放中</div>
+        <div class="progress">
+          <div class="time-row"><span id="curTime">01:42</span><span id="totalTime">04:05</span></div>
+          <div class="bar" id="mainBar"><div class="bar-fill" id="mainBarFill"></div><div class="bar-thumb" id="mainBarThumb"></div></div>
+          <div class="controls">
+            <button class="icon-btn" id="prevBtn" aria-label="上一首">
+              <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9 12l9-7v14z"/></svg>
+            </button>
+            <button class="play" id="playBtn" aria-label="播放/暂停">
+              <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button class="icon-btn" id="nextBtn" aria-label="下一首">
+              <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM6 5l9 7-9 7z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="drawer" id="drawer" aria-label="媒体控制抽屉">
+        <div class="drawer-head">
+          <div>
+            <h2>媒体控制</h2>
+            <div class="sub" id="drawerSub">电脑 · 蓝牙 HID</div>
+          </div>
+          <button class="btn btn-icon btn-tonal btn-sm" id="drawerClose" aria-label="关闭">
+            <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body">
+          <div class="drawer-track">
+            <div class="drawer-art" id="drawerArt"></div>
+            <div style="min-width:0">
+              <div class="drawer-title" id="drawerTitle">君だけを守りたい</div>
+              <div class="drawer-artist" id="drawerArtist">原文雄</div>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">播放进度</div>
+            <input class="range" id="seek" type="range" min="0" max="245" value="102">
+            <div class="time-row"><span id="drawerCur">01:42</span><span id="drawerTotal">04:05</span></div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">音量</div>
+            <input class="range" id="volume" type="range" min="0" max="100" value="65">
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">显示</div>
+            <div class="switch-row"><span>亮度 <b id="brightnessLabel">90%</b></span></div>
+            <input class="range" id="brightness" type="range" min="4" max="100" value="90">
+            <div class="switch-row"><span>常亮</span><label class="switch"><input type="checkbox" checked id="alwaysOn"><span></span></label></div>
+            <div class="switch-row"><span>自动变暗</span><label class="switch"><input type="checkbox" checked id="autoDim"><span></span></label></div>
+            <div class="switch-row"><span>防烧屏</span><label class="switch"><input type="checkbox" checked id="burnIn"><span></span></label></div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="section-label">播放器</div>
+            <div class="chips">
+              <button class="chip active">Spotify</button>
+              <button class="chip">Chrome</button>
+              <button class="chip">本地播放器</button>
+            </div>
+          </div>
+
+          <div class="drawer-actions">
+            <button class="btn btn-filled" id="pairBtn">连接电脑</button>
+            <button class="btn btn-tonal" id="settingsBtn">设置</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="settings" id="settings" aria-label="设置">
+        <div class="settings-top">
+          <button class="btn btn-icon btn-tonal btn-sm" id="settingsBack" aria-label="返回">
+            <svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+          </button>
+          <div class="settings-title">
+            <h1>设置</h1>
+            <span>桌面时钟 · 外观与连接</span>
+          </div>
+          <div class="settings-top-actions">
+            <button class="btn btn-tonal btn-sm" id="settingsDone">完成</button>
+          </div>
+        </div>
+        <div class="settings-scroll">
+          <div class="settings-grid">
+            <div class="settings-hero glass-card">
+              <div class="hero-main">
+                <div class="hero-orb"></div>
+                <div>
+                  <div class="hero-title">桌面时钟</div>
+                  <div class="hero-sub">DESKTOP-8F3K · 蓝牙 HID 已连接</div>
+                </div>
+              </div>
+              <div class="hero-stats">
+                <div><b>76%</b><span>电量</span></div>
+                <div><b>22:03</b><span>时间</span></div>
+                <div><b>极光</b><span>动效</span></div>
+              </div>
+              <button class="btn btn-tonal btn-sm" id="heroReconnect">重新连接</button>
+            </div>
+
+            <div class="settings-col">
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18h1.4a2 2 0 0 0 0-4H11a1.7 1.7 0 0 1 0-3.4h3.2A6.2 6.2 0 0 0 12 3zm-3.2 5a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zm6 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6z"/></svg></span>
+                <span>外观</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>主题</span><div class="swatches" id="settingsSwatches">
+                  <button class="swatch active" data-theme="ocean" style="--c:#a8c7fa"></button>
+                  <button class="swatch" data-theme="sunset" style="--c:#ffb59f"></button>
+                  <button class="swatch" data-theme="mint" style="--c:#9fe3c8"></button>
+                  <button class="swatch" data-theme="hyper" style="--c:#6cb8ff"></button>
+                  <button class="swatch" data-theme="mono" style="--c:#e6e6e6"></button>
+                </div></div>
+                <div class="setting-row"><span>时间格式</span><div class="seg" id="formatSeg"><button class="active" data-format="24">24h</button><button data-format="12">12h</button></div></div>
+                <div class="setting-row"><span>跟随封面取色</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="setting-row"><span>玻璃强度</span><span class="muted">柔和</span></div>
+              </div>
+
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M3 13h3l2-6 3 12 2-9 2 3h6v2h-7l-1-2-2 9-3-12-1 3H3z"/></svg></span>
+                <span>动态效果</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>背景样式</span><span class="muted" id="vizLabel">极光</span></div>
+                <div class="chips" id="vizChips">
+                  <button class="chip active" data-viz="aurora">极光</button>
+                  <button class="chip" data-viz="spectrum">光柱</button>
+                  <button class="chip" data-viz="ribbon">声浪</button>
+                  <button class="chip" data-viz="particles">粒子</button>
+                </div>
+                <div class="setting-row"><span>降低动态效果</span><label class="switch"><input type="checkbox"><span></span></label></div>
+                <div class="setting-row"><span>低亮度时关闭动效</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              </div>
+
+              </div>
+
+            <div class="settings-col">
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h1v3h-2V2h1zm0 17h1v3h-2v-3h1zM2 11h3v2H2v-2zm17 0h3v2h-3v-2zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1zM5.6 19.8l-1.4-1.4 2.1-2.1 1.4 1.4-2.1 2.1zM19.8 4.2l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg></span>
+                <span>显示</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>亮度</span><span class="muted" id="settingsBrightnessLabel">90%</span></div>
+                <input class="range" id="settingsBrightness" type="range" min="4" max="100" value="90">
+                <div class="setting-row"><span>常亮</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="setting-row"><span>自动变暗</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="setting-row"><span>防烧屏像素偏移</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              </div>
+
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 19h8v2H8z"/></svg></span>
+                <span>电脑连接</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>蓝牙 HID</span><span class="status-text" id="settingsHid">已连接</span></div>
+                <div class="setting-row"><span>Windows 助手</span><span class="status-text">未连接</span></div>
+                <div class="setting-row"><span>当前设备</span><span class="muted">DESKTOP-8F3K</span></div>
+                <button class="btn btn-filled btn-block" id="settingsPairBtn">配对向导</button>
+              </div>
+
+              </div>
+
+            <div class="settings-col">
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 1 0 20 14.5z"/></svg></span>
+                <span>低亮度</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>夜间时段</span><span class="muted">23:00 – 07:00</span></div>
+                <div class="setting-row"><span>最低亮度</span><span class="muted">4%</span></div>
+                <div class="setting-row"><span>烧屏像素偏移</span><span class="muted">每分钟 ±2px</span></div>
+              </div>
+
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M9 18a3 3 0 1 1-2-2.8V5l10-2v11a3 3 0 1 1-2-2.8V6.5L9 8z"/></svg></span>
+                <span>媒体</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>通知使用权</span><span class="muted">仅 Full 版</span></div>
+                <div class="setting-row"><span>播放器选择</span><span class="muted">自动</span></div>
+                <div class="setting-row"><span>本机媒体信息</span><span class="muted">未启用</span></div>
+              </div>
+
+              <div class="section-head">
+                <span class="section-icon"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v2h-2zm0 4h2v7h-2z"/></svg></span>
+                <span>关于</span>
+              </div>
+              <div class="settings-card glass-card">
+                <div class="setting-row"><span>版本</span><span class="muted">0.1.0 · 设计稿</span></div>
+                <div class="setting-row"><span>隐私政策</span><span class="muted">仅本地数据</span></div>
+                <div class="setting-row"><span>开源许可</span><span class="muted">MIT</span></div>
+              </div>
+            </div>
+
+            <div class="settings-footer">FlipClock 0.1 · Material You × MIUIX 设计稿 · 2026-12-03</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="sheet-layer" id="pairing">
+        <div class="sheet">
+          <div class="sheet-handle"></div>
+          <h2>连接 Windows 电脑</h2>
+          <p>不需要在电脑上安装软件。配对后，手机作为蓝牙媒体键盘，直接控制电脑播放。</p>
+          <div class="steps">
+            <div class="step"><div class="num">1</div><div><b>让手机可被发现</b><p>点击“开始配对”，手机进入 120 秒可被发现状态。</p></div></div>
+            <div class="step"><div class="num">2</div><div><b>在 Windows 添加设备</b><p>设置 → 蓝牙和设备 → 添加设备 → 蓝牙 → 选择你的手机。</p></div></div>
+            <div class="step"><div class="num">3</div><div><b>测试媒体键</b><p>配对完成后，点一下播放/暂停，确认电脑有响应。</p></div></div>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn btn-text" id="pairCancel">取消</button>
+            <button class="btn btn-filled" id="pairStart">开始配对</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dim" id="dim"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const themes = {
+    ocean: {
+      bg:'#0e1114', surface:'#101418', surfaceLow:'#171c20', surfaceHigh:'#252a2e', surfaceHighest:'#30353a',
+      primary:'#a8c7fa', onPrimary:'#0a305f', primaryContainer:'#1b4b7a', onPrimaryContainer:'#d6e3ff',
+      secondary:'#b8c7dc', onSecondary:'#22314a', secondaryContainer:'#3a4859', onSecondaryContainer:'#d6e3ff',
+      tertiary:'#d0bcff', onTertiary:'#381e72', tertiaryContainer:'#4f378b', onTertiaryContainer:'#eaddff',
+      onSurface:'#e6e8ec', onSurfaceVariant:'#aeb4bc', outline:'#42474e', artA:'#1b4b7a', artB:'#4f378b'
+    },
+    sunset: {
+      bg:'#181210', surface:'#201613', surfaceLow:'#2a1a16', surfaceHigh:'#38231d', surfaceHighest:'#4a3028',
+      primary:'#ffb59f', onPrimary:'#5e1600', primaryContainer:'#7d2e1a', onPrimaryContainer:'#ffdbd1',
+      secondary:'#e7c0b4', onSecondary:'#442a22', secondaryContainer:'#5a3a30', onSecondaryContainer:'#ffdbd1',
+      tertiary:'#ffd18a', onTertiary:'#3f2a00', tertiaryContainer:'#6b4a12', onTertiaryContainer:'#ffe4b5',
+      onSurface:'#f2e3de', onSurfaceVariant:'#cbb6ae', outline:'#5c453d', artA:'#7d2e1a', artB:'#6b4a12'
+    },
+    mint: {
+      bg:'#0d1614', surface:'#101c19', surfaceLow:'#16241f', surfaceHigh:'#22332c', surfaceHighest:'#2d423a',
+      primary:'#9fe3c8', onPrimary:'#00382a', primaryContainer:'#1d5a48', onPrimaryContainer:'#c1f3e1',
+      secondary:'#b8d8cc', onSecondary:'#1a3a31', secondaryContainer:'#2d5145', onSecondaryContainer:'#d3f5e8',
+      tertiary:'#b8d8ff', onTertiary:'#00325a', tertiaryContainer:'#1e4a6e', onTertiaryContainer:'#d5e7ff',
+      onSurface:'#dceae4', onSurfaceVariant:'#b0c5bb', outline:'#435a50', artA:'#1d5a48', artB:'#1e4a6e'
+    },
+    hyper: {
+      bg:'#0b0f14', surface:'#0f141a', surfaceLow:'#151c24', surfaceHigh:'#222c36', surfaceHighest:'#2e3a45',
+      primary:'#6cb8ff', onPrimary:'#003258', primaryContainer:'#0d4a7a', onPrimaryContainer:'#cfe6ff',
+      secondary:'#b8c7dc', onSecondary:'#22314a', secondaryContainer:'#33475c', onSecondaryContainer:'#d6e3ff',
+      tertiary:'#ffb26b', onTertiary:'#4a2500', tertiaryContainer:'#6b3a0e', onTertiaryContainer:'#ffdcb8',
+      onSurface:'#e8eef5', onSurfaceVariant:'#aab6c2', outline:'#46535f', artA:'#0d4a7a', artB:'#6b3a0e'
+    },
+    mono: {
+      bg:'#0c0c0c', surface:'#101010', surfaceLow:'#161616', surfaceHigh:'#242424', surfaceHighest:'#303030',
+      primary:'#e6e6e6', onPrimary:'#111111', primaryContainer:'#2a2a2a', onPrimaryContainer:'#f5f5f5',
+      secondary:'#c8c8c8', onSecondary:'#111111', secondaryContainer:'#3a3a3a', onSecondaryContainer:'#f0f0f0',
+      tertiary:'#c8c8c8', onTertiary:'#111111', tertiaryContainer:'#3a3a3a', onTertiaryContainer:'#f0f0f0',
+      onSurface:'#e8e8e8', onSurfaceVariant:'#a8a8a8', outline:'#4a4a4a', artA:'#2a2a2a', artB:'#3a3a3a'
+    }
+  };
+
+  const params = new URLSearchParams(location.search);
+  const PRESENT = params.get('present') === '1';
+  if(PRESENT) document.body.classList.add('present');
+
+  const state = {
+    theme:'ocean',
+    source:'pc',
+    playing:true,
+    live:false,
+    format24:true,
+    viz:'aurora',
+    brightness:90,
+    hour:'22',
+    minute:'03',
+    progress:102,
+    duration:245,
+    volume:65
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+  const viewport = $('viewport');
+  const drawer = $('drawer');
+  const settings = $('settings');
+  const pairing = $('pairing');
+  const dim = $('dim');
+  const viz = $('viz');
+  const ctx = viz.getContext('2d');
+  const W = 2400, H = 1080;
+
+  function hexToRgb(hex){
+    hex = hex.replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(c => c+c).join('');
+    const n = parseInt(hex,16);
+    return [(n>>16)&255,(n>>8)&255,n&255];
+  }
+  function rgba(hex,a){
+    const c = hexToRgb(hex);
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  }
+  function css(name){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function applyTheme(name){
+    const p = themes[name] || themes.ocean;
+    state.theme = name;
+    const map = {
+      bg:'--bg', surface:'--surface', surfaceLow:'--surface-low', surfaceHigh:'--surface-high', surfaceHighest:'--surface-highest',
+      primary:'--primary', onPrimary:'--on-primary', primaryContainer:'--primary-container', onPrimaryContainer:'--on-primary-container',
+      secondary:'--secondary', onSecondary:'--on-secondary', secondaryContainer:'--secondary-container', onSecondaryContainer:'--on-secondary-container',
+      tertiary:'--tertiary', onTertiary:'--on-tertiary', tertiaryContainer:'--tertiary-container', onTertiaryContainer:'--on-tertiary-container',
+      onSurface:'--on-surface', onSurfaceVariant:'--on-surface-variant', outline:'--outline', artA:'--art-a', artB:'--art-b'
+    };
+    Object.keys(map).forEach(k => document.documentElement.style.setProperty(map[k], p[k]));
+    document.documentElement.style.setProperty('--primary-rgb', hexToRgb(p.primary).join(','));
+    document.documentElement.style.setProperty('--tertiary-rgb', hexToRgb(p.tertiary).join(','));
+    document.documentElement.style.setProperty('--primary-container-rgb', hexToRgb(p.primaryContainer).join(','));
+    document.documentElement.style.setProperty('--tertiary-container-rgb', hexToRgb(p.tertiaryContainer).join(','));
+    document.documentElement.style.setProperty('--surface-high-rgb', hexToRgb(p.surfaceHigh).join(','));
+    document.documentElement.style.setProperty('--surface-low-rgb', hexToRgb(p.surfaceLow).join(','));
+    document.querySelectorAll('.swatch').forEach(el => {
+      el.classList.toggle('active', el.dataset.theme === name);
+    });
+    updateArt();
+  }
+
+  function fitStage(){
+    if(!viewport) return;
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    const s = Math.min(vw / 2400, vh / 1080);
+    stage.style.transform = `scale(${s})`;
+    stage.style.left = `${Math.max(0,(vw - 2400 * s) / 2)}px`;
+    stage.style.top = `${Math.max(0,(vh - 1080 * s) / 2)}px`;
+  }
+
+  function updateArt(){
+    const a = css('--art-a'), b = css('--art-b');
+    const el = $('art');
+    if(el) el.style.background = `radial-gradient(circle at 32% 30%, rgba(255,255,255,.45), rgba(255,255,255,0) 22%), radial-gradient(circle at 68% 70%, rgba(var(--tertiary-rgb),.45), rgba(var(--tertiary-rgb),0) 44%), linear-gradient(145deg, ${a} 0%, ${b} 100%)`;
+    const d = $('drawerArt');
+    if(d) d.style.background = `linear-gradient(145deg, ${a}, ${b})`;
+  }
+
+  function applySource(){
+    const pc = state.source === 'pc';
+    const title = pc ? '君だけを守りたい' : 'Lose Yourself';
+    const artist = pc ? '原文雄' : 'Eminem';
+    const chip = pc ? '电脑' : '手机';
+    const status = pc ? '蓝牙 HID · ' : '本机媒体 · ';
+    $('sourceText').textContent = chip;
+    $('trackTitle').textContent = title;
+    $('artist').textContent = artist;
+    $('statusLine').textContent = status + (state.playing ? '播放中' : '已暂停');
+    $('drawerTitle').textContent = title;
+    $('drawerArtist').textContent = artist;
+    $('drawerSub').textContent = pc ? '电脑 · 蓝牙 HID' : '手机 · 通知授权';
+    $('settingsHid').textContent = pc ? '已连接' : '未连接';
+    $('sourceChip').style.background = pc ? 'var(--tertiary-container)' : 'var(--secondary-container)';
+    $('sourceChip').style.color = pc ? 'var(--on-tertiary-container)' : 'var(--on-secondary-container)';
+    $('sourceDot').style.background = pc ? 'var(--tertiary)' : 'var(--secondary)';
+    $('sourceDot').style.boxShadow = pc ? '0 0 10px rgba(var(--tertiary-rgb),.6)' : 'none';
+    state.duration = pc ? 245 : 326;
+    state.progress = pc ? 102 : 202;
+    $('seek').max = state.duration;
+    setProgress(state.progress);
+    updateArt();
+  }
+
+  function applyPlaying(){
+    $('playIcon').innerHTML = state.playing
+      ? '<path d="M8 5v14l11-7z"/>'
+      : '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+    $('statusLine').textContent = (state.source === 'pc' ? '蓝牙 HID · ' : '本机媒体 · ') + (state.playing ? '播放中' : '已暂停');
+  }
+
+  function updateRange(el){
+    if(!el) return;
+    const min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
+    el.style.setProperty('--fill', `${((val-min)/(max-min))*100}%`);
+  }
+
+  function setBrightness(value){
+    state.brightness = Number(value);
+    const alpha = Math.max(0, (100 - state.brightness) * 0.009);
+    dim.style.opacity = alpha.toFixed(3);
+    $('brightnessLabel').textContent = state.brightness + '%';
+    $('settingsBrightnessLabel').textContent = state.brightness + '%';
+    $('brightness').value = state.brightness;
+    $('settingsBrightness').value = state.brightness;
+    updateRange($('brightness'));
+    updateRange($('settingsBrightness'));
+  }
+
+  function setProgress(value){
+    state.progress = Number(value);
+    const pct = Math.max(0, Math.min(100, (state.progress / state.duration) * 100));
+    $('mainBar').style.setProperty('--progress', pct + '%');
+    $('mainBarThumb').style.left = pct + '%';
+    $('seek').value = state.progress;
+    updateRange($('seek'));
+    const cur = state.progress;
+    $('curTime').textContent = fmtTime(cur);
+    $('drawerCur').textContent = fmtTime(cur);
+    $('totalTime').textContent = fmtTime(state.duration);
+    $('drawerTotal').textContent = fmtTime(state.duration);
+    $('seek').max = state.duration;
+  }
+
+  function fmtTime(sec){
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function flipCard(cardId,newText,delay=250){
+    const card = $(cardId);
+    const digit = card.querySelector('.digit');
+    if(card.classList.contains('flipping')){
+      digit.textContent = newText;
+      return;
+    }
+    card.classList.add('flipping');
+    setTimeout(() => { digit.textContent = newText; }, delay);
+    setTimeout(() => { card.classList.remove('flipping'); }, 590);
+  }
+
+  function setClock(h,m){
+    state.hour = h; state.minute = m;
+    $('hourDigit').textContent = h;
+    $('minuteDigit').textContent = m;
+  }
+
+  function demoFlip(){
+    let h = Number(state.hour), m = Number(state.minute);
+    m += 1;
+    if(m >= 60){ m = 0; h = (h + 1) % 24; }
+    if(!state.format24){
+      h = h % 12 || 12;
+    }
+    flipCard('minuteCard', String(m).padStart(2,'0'), 250);
+    if(m === 0) flipCard('hourCard', String(h).padStart(2,'0'), 250);
+    state.hour = String(h).padStart(2,'0');
+    state.minute = String(m).padStart(2,'0');
+    showToast('翻页演示');
+  }
+
+  function liveTick(){
+    if(!state.live) return;
+    const now = new Date();
+    let h = now.getHours();
+    if(!state.format24) h = h % 12 || 12;
+    const hh = String(h).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    if(hh !== state.hour) flipCard('hourCard', hh);
+    if(mm !== state.minute) flipCard('minuteCard', mm);
+    state.hour = hh; state.minute = mm;
+    setTimeout(liveTick, 1000 - (Date.now() % 1000));
+  }
+
+  function setFormat(fmt){
+    state.format24 = fmt === '24';
+    let h = Number(state.hour);
+    if(state.format24){
+      if(h < 12) h = h + 12;
+    }else{
+      h = h % 12 || 12;
+    }
+    setClock(String(h).padStart(2,'0'), state.minute);
+    document.querySelectorAll('#formatSeg button').forEach(b => b.classList.toggle('active', b.dataset.format === String(fmt)));
+  }
+
+  function openDrawer(){
+    drawer.classList.add('open');
+    settings.classList.remove('open');
+    pairing.classList.remove('open');
+    showView('drawer');
+  }
+  function closeDrawer(){
+    drawer.classList.remove('open');
+    showView('main');
+  }
+  function openSettings(){
+    drawer.classList.remove('open');
+    settings.classList.add('open');
+    showView('settings');
+    setBrightness(state.brightness);
+  }
+  function closeSettings(){
+    settings.classList.remove('open');
+    showView('main');
+  }
+  function openPairing(){
+    pairing.classList.add('open');
+  }
+  function closePairing(){
+    pairing.classList.remove('open');
+  }
+  function showView(view){
+    document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  }
+  function showToast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function setViz(mode){
+    state.viz = mode;
+    $('vizSelect').value = mode;
+    const vizNames = {aurora:'极光', spectrum:'光柱', ribbon:'声浪', particles:'粒子'};
+    $('vizLabel').textContent = vizNames[mode] || mode;
+    document.querySelectorAll('#vizChips .chip').forEach(c => c.classList.toggle('active', c.dataset.viz === mode));
+  }
+
+  // visualizer: 背景层，只做氛围，不占据前台空间
+  function drawSpectrum(t){
+    const e = state.playing ? 0.55 + 0.45 * Math.abs(Math.sin(t*1.9)) : 0.18;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const n = 64, colW = W / n;
+    for(let i=0;i<n;i++){
+      const amp = 0.5 + 0.5 * Math.sin(t*1.7 + i*0.27) * Math.sin(t*0.43 + i*0.11);
+      const a = (0.025 + 0.115 * Math.abs(amp)) * e;
+      const c = i % 7 === 0 ? css('--tertiary') : css('--primary');
+      const g = ctx.createLinearGradient(0,0,0,H);
+      g.addColorStop(0, rgba(c,0));
+      g.addColorStop(.22, rgba(c,a*.55));
+      g.addColorStop(.5, rgba(c,a));
+      g.addColorStop(.78, rgba(c,a*.55));
+      g.addColorStop(1, rgba(c,0));
+      ctx.fillStyle = g;
+      ctx.fillRect(i*colW + 5, 0, colW - 10, H);
+    }
+    ctx.restore();
+  }
+  function drawAurora(t){
+    const e = state.playing ? 0.55 + 0.45 * Math.abs(Math.sin(t*1.6)) : 0.2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for(let i=0;i<4;i++){
+      const x = 260 + i*640 + Math.sin(t*.17 + i*1.3) * 230;
+      const y = 240 + (i%2) * 440 + Math.cos(t*.13 + i*.9) * 170;
+      const r = 540 + 210 * Math.sin(t*.26 + i*1.7);
+      const g = ctx.createRadialGradient(x,y,0,x,y,r);
+      const c = i % 2 === 1 ? css('--tertiary') : css('--primary');
+      g.addColorStop(0, rgba(c,.20 * e));
+      g.addColorStop(.55, rgba(c,.08 * e));
+      g.addColorStop(1, rgba(c,0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawRibbon(t){
+    const e = state.playing ? 0.6 + 0.4 * Math.abs(Math.sin(t*1.8)) : 0.2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const grad = ctx.createLinearGradient(0,0,W,0);
+    grad.addColorStop(0, rgba(css('--primary'),.05));
+    grad.addColorStop(.3, rgba(css('--primary'),.55));
+    grad.addColorStop(.7, rgba(css('--tertiary'),.55));
+    grad.addColorStop(1, rgba(css('--tertiary'),.05));
+    ctx.strokeStyle = grad; ctx.lineWidth = 3; ctx.shadowBlur = 18; ctx.shadowColor = rgba(css('--primary'),.25);
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=18){
+      const y = 900 + Math.sin(x*.006 + t*1.4)*42*e + Math.sin(x*.013 - t*.8)*16;
+      if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawParticles(t){
+    const e = state.playing ? 0.6 + 0.4 * Math.abs(Math.sin(t*2)) : 0.16;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for(let i=0;i<54;i++){
+      const x = (i*137 + t*22) % W;
+      const y = 960 - ((t*38 + i*83) % 720);
+      const r = 1.5 + (i % 5) * .6;
+      const c = i % 4 === 0 ? css('--tertiary') : css('--primary');
+      ctx.fillStyle = rgba(c, .06 + .18 * e);
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function renderFrame(t){
+    ctx.clearRect(0,0,W,H);
+    if(state.viz === 'spectrum') drawSpectrum(t);
+    else if(state.viz === 'aurora') drawAurora(t);
+    else if(state.viz === 'ribbon') drawRibbon(t);
+    else drawParticles(t);
+  }
+  function frame(now){
+    renderFrame(now / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  // events
+  document.querySelectorAll('.swatch').forEach(el => {
+    el.addEventListener('click', () => {
+      applyTheme(el.dataset.theme);
+      showToast('主题：' + el.title);
+    });
+  });
+  document.querySelectorAll('#viewSeg button').forEach(el => {
+    el.addEventListener('click', () => {
+      const v = el.dataset.view;
+      if(v === 'main'){ closeDrawer(); closeSettings(); }
+      else if(v === 'drawer') openDrawer();
+      else openSettings();
+    });
+  });
+  $('vizSelect').addEventListener('change', e => setViz(e.target.value));
+  document.querySelectorAll('#vizChips .chip').forEach(el => {
+    el.addEventListener('click', () => setViz(el.dataset.viz));
+  });
+  $('flipBtn').addEventListener('click', demoFlip);
+  $('liveBtn').addEventListener('click', () => {
+    state.live = !state.live;
+    $('liveBtn').classList.toggle('active', state.live);
+    $('liveBtn').textContent = state.live ? '停止实时' : '实时';
+    if(state.live) liveTick();
+    else setClock('22','03');
+  });
+  $('fullBtn').addEventListener('click', () => {
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  $('artRing').addEventListener('click', () => {
+    state.source = state.source === 'pc' ? 'phone' : 'pc';
+    applySource();
+    showToast(state.source === 'pc' ? '已切换到电脑' : '已切换到手机');
+  });
+  $('sourceChip').addEventListener('click', openDrawer);
+  $('drawerClose').addEventListener('click', closeDrawer);
+  $('settingsBack').addEventListener('click', closeSettings);
+  $('settingsDone').addEventListener('click', closeSettings);
+  $('fabSettings').addEventListener('click', openSettings);
+  $('heroReconnect').addEventListener('click', () => showToast('正在重新连接 DESKTOP-8F3K…'));
+  $('settingsBtn').addEventListener('click', openSettings);
+  $('pairBtn').addEventListener('click', openPairing);
+  $('settingsPairBtn').addEventListener('click', openPairing);
+  $('pairCancel').addEventListener('click', closePairing);
+  $('pairStart').addEventListener('click', () => {
+    closePairing();
+    showToast('已进入配对模式（演示）');
+  });
+
+  $('playBtn').addEventListener('click', () => {
+    state.playing = !state.playing;
+    applyPlaying();
+    showToast(state.playing ? '播放' : '暂停');
+  });
+  $('prevBtn').addEventListener('click', () => showToast('上一首'));
+  $('nextBtn').addEventListener('click', () => showToast('下一首'));
+
+  $('seek').addEventListener('input', e => setProgress(e.target.value));
+  $('mainBar').addEventListener('click', e => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pct = (e.clientX - rect.left) / rect.width;
+    setProgress((pct * state.duration).toFixed(0));
+  });
+  $('volume').addEventListener('input', e => {
+    state.volume = Number(e.target.value);
+    updateRange(e.target);
+  });
+  $('brightness').addEventListener('input', e => setBrightness(e.target.value));
+  $('settingsBrightness').addEventListener('input', e => setBrightness(e.target.value));
+  $('alwaysOn').addEventListener('change', e => showToast(e.target.checked ? '常亮开启' : '常亮关闭'));
+  $('autoDim').addEventListener('change', e => showToast(e.target.checked ? '自动变暗开启' : '自动变暗关闭'));
+  $('burnIn').addEventListener('change', e => showToast(e.target.checked ? '防烧屏开启' : '防烧屏关闭'));
+
+  document.querySelectorAll('#formatSeg button').forEach(el => {
+    el.addEventListener('click', () => setFormat(el.dataset.format));
+  });
+
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ closeDrawer(); closeSettings(); closePairing(); }
+    if(e.key === 'd' || e.key === 'D') openDrawer();
+    if(e.key === 's' || e.key === 'S') openSettings();
+    if(e.key === 'f' || e.key === 'F') demoFlip();
+  });
+
+  // query params for screenshots
+  const themeParam = params.get('theme'); if(themeParam) applyTheme(themeParam);
+  const vizParam = params.get('viz'); if(vizParam) setViz(vizParam);
+
+  // boot
+  applyTheme(state.theme);
+  applySource();
+  applyPlaying();
+  setBrightness(state.brightness);
+  setProgress(state.progress);
+  setViz(state.viz);
+  setFormat('24');
+  updateRange($('volume'));
+  updateRange($('seek'));
+  updateRange($('brightness'));
+  updateRange($('settingsBrightness'));
+  applySource();
+  setClock('22','03');
+  fitStage();
+  window.addEventListener('resize', fitStage);
+  if(PRESENT) renderFrame(2.4);
+  else requestAnimationFrame(frame);
+
+  if(params.get('view') === 'drawer') openDrawer();
+  if(params.get('view') === 'settings') openSettings();
+  if(params.get('view') === 'pairing') openPairing();
+</script>
+</body>
+</html>
